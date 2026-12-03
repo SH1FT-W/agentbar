@@ -1779,7 +1779,7 @@ struct OfficeScene {
         case .waiting:
             let t = (time * 0.8).truncatingRemainder(dividingBy: 1)
             ctx.stroke(circle(top, (12 + CGFloat(t) * 12) * max(s, 0.9)), with: .color(rgb(0xFF9500, 0.5 * (1 - t))), lineWidth: 1.5)
-            bubble(&ctx, "hand.raised.fill", at: top, s: s * CGFloat(1 + 0.05 * sin(time * 5)), fill: rgb(0xFF9500), fg: .white)
+            bubble(&ctx, "hand.raised.fill", at: top, s: s, pulse: CGFloat(1 + 0.05 * sin(time * 5)), fill: rgb(0xFF9500), fg: .white)
         case .error:
             bubble(&ctx, "exclamationmark", at: top, s: s, fill: rgb(0xFF453A), fg: .white)
         case .done where a.statusAge < 90:
@@ -1821,13 +1821,41 @@ struct OfficeScene {
         ctx.stroke(path.offsetBy(dx: 0, dy: 2), with: .color(.black.opacity(o * 0.4)), lineWidth: 3)
     }
 
-    /// Runde Plakette mit SF-Symbol über dem Kopf.
-    private func bubble(_ ctx: inout GraphicsContext, _ symbol: String, at p: CGPoint, s: CGFloat, fill: Color, fg: Color) {
+    /// Round badge with an SF Symbol above the head. `pulse` scales the whole badge as a transform: the symbol keeps
+    /// one fixed size (rounded to half points), otherwise every frame would add a new glyph variant to SwiftUI's
+    /// cache (#1).
+    private func bubble(_ ctx: inout GraphicsContext, _ symbol: String, at p: CGPoint, s: CGFloat, pulse: CGFloat = 1, fill: Color, fg: Color) {
         let d = 22 * max(s, 0.85)
-        let path = circle(p, d / 2)
-        softShadow(&ctx, path, 0.12)
-        ctx.fill(path, with: .linearGradient(Gradient(colors: [lighter(fill, 0.12), fill]), startPoint: P(0, p.y - d / 2), endPoint: P(0, p.y + d / 2)))
-        ctx.draw(Text(Image(systemName: symbol)).font(.system(size: d * 0.48, weight: .bold)).foregroundColor(fg), at: p)
+        var g = ctx
+        g.translateBy(x: p.x, y: p.y)
+        if pulse != 1 { g.scaleBy(x: pulse, y: pulse) }
+        let path = circle(.zero, d / 2)
+        softShadow(&g, path, 0.12)
+        g.fill(path, with: .linearGradient(Gradient(colors: [lighter(fill, 0.12), fill]), startPoint: P(0, -d / 2), endPoint: P(0, d / 2)))
+        g.draw(Self.symbolText(&g, symbol, size: (d * 0.48 * 2).rounded() / 2, weight: .bold, color: fg), at: .zero)
+    }
+
+    struct SymbolVariant: Hashable { let name: String; let size: CGFloat; let weight: Font.Weight }
+    private struct SymbolKey: Hashable { let variant: SymbolVariant; let color: Color }
+    private static var symbolCache: [SymbolKey: GraphicsContext.ResolvedText] = [:]
+    #if SNAPSHOT
+    /// Every symbol variant drawn so far, for the self test (#1).
+    static var symbolVariants = Set<SymbolVariant>()
+    #endif
+
+    /// All SF Symbols of the office go through here. SwiftUI keeps every (name, point size, weight) variant in a
+    /// glyph cache that is never emptied, so the size must come from a small fixed set, never from a value that
+    /// changes from frame to frame: animate with a transform instead (#1).
+    static func symbolText(_ ctx: inout GraphicsContext, _ name: String, size: CGFloat, weight: Font.Weight, color: Color) -> GraphicsContext.ResolvedText {
+        let key = SymbolKey(variant: SymbolVariant(name: name, size: size, weight: weight), color: color)
+        #if SNAPSHOT
+        symbolVariants.insert(key.variant)
+        #endif
+        if let r = symbolCache[key] { return r }
+        let r = ctx.resolve(Text(Image(systemName: name)).font(.system(size: size, weight: weight)).foregroundColor(color))
+        if symbolCache.count > 300 { symbolCache.removeAll() }
+        symbolCache[key] = r
+        return r
     }
 
     private struct TagKey: Hashable {
@@ -1850,14 +1878,14 @@ struct OfficeScene {
             parts = c
         } else {
             let font = Font.system(size: size, weight: .semibold, design: .rounded)
-            let ic = ctx.resolve(Text(Image(systemName: icon)).font(.system(size: size * 0.92, weight: .semibold)).foregroundColor(tint))
+            let ic = Self.symbolText(&ctx, icon, size: size * 0.92, weight: .semibold, color: tint)
             var extras: [(GraphicsContext.ResolvedText, CGFloat)] = []
             if let warning {
-                let b = ctx.resolve(Text(Image(systemName: "battery.25")).font(.system(size: size * 0.95, weight: .semibold)).foregroundColor(warning))
+                let b = Self.symbolText(&ctx, "battery.25", size: size * 0.95, weight: .semibold, color: warning)
                 extras.append((b, b.measure(in: CGSize(width: 40, height: 40)).width))
             }
             if let device {
-                let d = ctx.resolve(Text(Image(systemName: device)).font(.system(size: size * 0.85, weight: .medium)).foregroundColor(text.opacity(0.45)))
+                let d = Self.symbolText(&ctx, device, size: size * 0.85, weight: .medium, color: text.opacity(0.45))
                 extras.append((d, d.measure(in: CGSize(width: 40, height: 40)).width))
             }
             let iw = ic.measure(in: CGSize(width: 40, height: 40)).width

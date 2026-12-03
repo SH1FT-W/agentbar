@@ -4,6 +4,9 @@ Release notes for each version are on the [GitHub releases page](https://github.
 
 ## Unreleased
 
+### Fixed
+- Office: while an agent was waiting, its pulsing hand badge drew the symbol at a new size in every frame. macOS keeps every symbol size it has drawn, so the app grew by hundreds of MB over days. The badge now pulses as a whole with one fixed symbol size, and symbols are drawn from a small cache (#1).
+
 ## 26.11.3
 
 ### Changed

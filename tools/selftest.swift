@@ -1,7 +1,9 @@
 // Kleine Selbsttests ohne Xcode: ./build.sh test
-// Nur reine Logik (Versionen, Code, Deko-Kalender, Hook-Parser, Werkzeugtexte, Preise, Zeitstempel), nichts mit Oberfläche.
+// Mostly plain logic (versions, code, decoration calendar, hook parser, tool texts, prices, timestamps); the office is
+// rendered offscreen only to count SF Symbol variants (#1).
 import Foundation
 import Combine
+import SwiftUI
 
 /// Tiny lock-protected box for the watcher thread in the file test.
 final class Locked<T>: @unchecked Sendable {
@@ -426,6 +428,40 @@ struct SelfTest {
             expect(mode == 0o600 && (try? String(contentsOf: target, encoding: .utf8)) == "{}", "Inhalt und Rechte 600")
             expect((try FileManager.default.contentsOfDirectory(atPath: dir.path)) == ["settings.json"], "keine Hilfsdatei übrig")
         } catch { expect(false, "writePrivately: \(error)") }
+
+        print("Büro: SF-Symbole in festen Varianten (#1)")
+        do {
+            // SwiftUI caches every (symbol, size, weight) variant for good. A size that changes per frame (the pulsing
+            // "waiting" bubble) added one glyph per frame and grew the app by hundreds of MB over days.
+            _ = NSApplication.shared
+            let now = Date()
+            func fig(_ id: String, _ st: AgentStatus, _ tool: String = "", device: String? = nil, ctx: Double = 0.2) -> AgentSession {
+                var x = AgentSession(id: id, source: .cli, cwd: "/x/p\(id)", title: nil, model: "m", permissionMode: "", status: st,
+                                     activity: "", tool: tool, lastText: "", lastActivity: now.addingTimeInterval(-20), tokens: [:], subagents: [],
+                                     hostBundle: nil, tty: nil, usesHooks: true, contextUsed: Int(ctx * 1_000_000), contextWindow: 1_000_000)
+                x.device = device
+                return x
+            }
+            let figs = [fig("1", .waiting, "Bash"), fig("2", .working, "Edit"), fig("3", .error), fig("4", .done, device: "iMac"),
+                        fig("5", .idle, ctx: 0.95), fig("6", .waiting)]
+            let model = OfficeModel()
+            let t0 = now.timeIntervalSinceReferenceDate
+            _ = model.actors(for: figs, now: t0)
+            func render(_ i: Int) {
+                let t = t0 + 30 + Double(i) / 30
+                let (actors, overflow) = model.actors(for: figs, now: t)
+                let scene = OfficeScene(time: t, date: now, dark: false, daylight: true, actors: actors, overflow: overflow, hovered: i % 50 < 10 ? "2" : nil,
+                                        session: 42, weekly: 18, plan: nil, cpu: 0.3, vacuum: .docked, working: 1, waiting: 2)
+                let r = ImageRenderer(content: Canvas { c, _ in scene.draw(&c) }.frame(width: 1000, height: 600))
+                _ = r.cgImage
+            }
+            for i in 0..<30 { render(i) }
+            let before = OfficeScene.symbolVariants.count
+            for i in 30..<330 { autoreleasepool { render(i) } }
+            let after = OfficeScene.symbolVariants.count
+            expect(before > 0, "Symbole werden gezählt (\(before) Varianten)")
+            expect(after == before, "300 weitere Bilder → keine neuen Symbol-Varianten (\(before) → \(after))")
+        }
 
         print("Sprache: \(Lang.isGerman ? "Deutsch" : "Englisch")")
         print(failures == 0 ? "\nAlle Tests bestanden." : "\n\(failures) Test(s) fehlgeschlagen.")
