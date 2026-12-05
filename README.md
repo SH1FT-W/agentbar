@@ -32,7 +32,7 @@ AgentBar only reads what Claude Code writes on your Mac. It cannot answer prompt
 | Real weather behind the office window | a location |
 | Sessions from your other Macs | the same pairing code on every Mac |
 
-**New in 26.12:** the Office no longer grows by hundreds of MB over days while an agent is waiting; its symbols are drawn in fixed sizes from a small cache. Every change is in the [releases](https://github.com/SH1FT-W/agentbar/releases).
+**New in 26.12:** the Office no longer grows by hundreds of MB over days while an agent is waiting, uses less CPU while it is visible, and no longer stays black on the first open after launch. Every change is in the [releases](https://github.com/SH1FT-W/agentbar/releases).
 
 <a id="get-started"></a><a id="install"></a><a id="set-up"></a>
 ## Get started

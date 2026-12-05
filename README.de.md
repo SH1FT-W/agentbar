@@ -32,7 +32,7 @@ AgentBar liest nur, was Claude Code auf deinem Mac schreibt. Es beantwortet kein
 | Echtes Wetter hinter der Glasfront | einen Ort |
 | Sitzungen deiner anderen Macs | denselben Kopplungscode auf jedem Mac |
 
-**Neu in 26.12:** das Büro wächst nicht mehr über Tage um Hunderte MB, während ein Agent wartet; seine Symbole entstehen in festen Größen aus einem kleinen Zwischenspeicher. Jede Änderung steht in den [Releases](https://github.com/SH1FT-W/agentbar/releases).
+**Neu in 26.12:** das Büro wächst nicht mehr über Tage um Hunderte MB, während ein Agent wartet, braucht weniger CPU, solange es sichtbar ist, und bleibt beim ersten Öffnen nach dem Start nicht mehr schwarz. Jede Änderung steht in den [Releases](https://github.com/SH1FT-W/agentbar/releases).
 
 <a id="loslegen"></a><a id="installieren"></a><a id="einrichten"></a>
 ## Loslegen
