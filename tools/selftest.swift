@@ -486,6 +486,22 @@ struct SelfTest {
             expect(OfficeScene.displayFaceDraws == d1 + 1, "Kontingent ändert sich → Display einmal neu gezeichnet")
         }
 
+        print("Büro-Fenster: zeigt das Büro schon beim ersten Öffnen")
+        do {
+            // A new NSWindow already has an empty contentView; the office view was only installed when it was nil,
+            // so the first open after launch showed an empty black window until it was closed and opened again.
+            _ = NSApplication.shared
+            let store = AppStore()
+            let office = store.office
+            office.show()
+            expect(office.showsOfficeView, "erstes Öffnen → Büro-Ansicht im Fenster")
+            office.close()
+            office.show()
+            expect(office.showsOfficeView, "erneutes Öffnen → Büro-Ansicht im Fenster")
+            office.close()
+            expect(!office.showsOfficeView, "geschlossen → Ansicht freigegeben")
+        }
+
         print("Sprache: \(Lang.isGerman ? "Deutsch" : "Englisch")")
         print(failures == 0 ? "\nAlle Tests bestanden." : "\n\(failures) Test(s) fehlgeschlagen.")
         exit(failures == 0 ? 0 : 1)

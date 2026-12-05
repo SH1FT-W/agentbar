@@ -14,6 +14,8 @@ final class OfficeWindowController: NSObject, NSWindowDelegate {
     init(store: AppStore) { self.store = store }
 
     var isOpen: Bool { window?.isVisible == true }
+    /// Whether the window actually hosts the office view (selftest).
+    var showsOfficeView: Bool { window?.contentView.map { String(describing: type(of: $0)).hasPrefix("NSHostingView") } ?? false }
 
     func toggle() { isOpen ? close() : show() }
 
@@ -36,8 +38,9 @@ final class OfficeWindowController: NSObject, NSWindowDelegate {
             w.setFrameAutosaveName("AgentBarOffice")
             window = w
         }
-        // The view is built on every open and dropped on close (see close())
-        if let w = window, w.contentView == nil {
+        // The view is built on every open and dropped on close (see close()). Not "contentView == nil": a new window
+        // already has an empty content view, so the first open after launch stayed black.
+        if let w = window, !showsOfficeView {
             w.contentView = NSHostingView(rootView: OfficeView(model: model, load: load, visibility: visibility, weather: weather)
                 .environmentObject(store.monitor)
                 .environmentObject(store.quota)

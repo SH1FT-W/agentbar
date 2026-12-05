@@ -4,6 +4,10 @@ Release notes for each version are on the [GitHub releases page](https://github.
 
 ## Unreleased
 
+### Fixed
+- Office: the window stayed black on the first open after launch and only showed the office after closing and opening it again. A new window already has an empty content view, and the office view was only put in when there was none.
+- Office: lower CPU use while the office is visible. The wall display resolved, measured and drew all its texts in every frame although its content changes at most once a minute; it is now drawn only when what it shows changes (#1).
+
 ## 26.12.1
 
 ### Fixed
