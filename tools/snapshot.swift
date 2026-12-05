@@ -343,6 +343,18 @@ struct Snap {
                 return r.nsImage?.tiffRepresentation
             }
             let a = png(), b = png(); print("Namensschild-Cache über Bilder hinweg identisch: \(a != nil && a == b) (\(a?.count ?? 0) Bytes)")
+            // Cached wall display must look like the directly drawn one
+            let bg = backdrop.images(dark: false, dayness: 1, scale: 2, now: t, date: date)
+            let scene = OfficeScene(time: t, date: date, dark: false, daylight: true, actors: actors, overflow: overflow, hovered: nil,
+                                    session: 42, weekly: 18, plan: nil, cpu: 0.3, vacuum: .docked, working: 3, waiting: 1, backdrop: bg, fixedDayness: 1)
+            func pixels(_ s: OfficeScene) -> [UInt8] {
+                let r = ImageRenderer(content: Canvas { ctx, _ in s.draw(&ctx) }.frame(width: 1000, height: 600)); r.scale = 2
+                guard let cg = r.cgImage, let data = cg.dataProvider?.data else { return [] }
+                return Array(UnsafeBufferPointer(start: CFDataGetBytePtr(data), count: CFDataGetLength(data)))
+            }
+            let direct = pixels(scene), viaCache = pixels(backdrop.withDisplay(scene))
+            let diffs = zip(direct, viaCache).map { abs(Int($0) - Int($1)) }
+            print("Display-Cache gegen direkt: \(direct.count == viaCache.count ? "gleich groß" : "GRÖSSE ANDERS"), max. Abweichung \(diffs.max() ?? -1), Bytes > 8 daneben: \(diffs.filter { $0 > 8 }.count)")
         }
         for (name, hour, dark) in [("day", 11, false), ("night", 23, true)] {
             let date = cal.date(bySettingHour: hour, minute: 20, second: 0, of: Date())!
@@ -358,7 +370,8 @@ struct Snap {
                 let scene = OfficeScene(time: t, date: date.addingTimeInterval(Double(i) / 30), dark: dark, daylight: true, actors: actors, overflow: overflow,
                                         hovered: nil, session: 42, weekly: 18, plan: "Max 20×", cpu: 0.3,
                                         vacuum: VacuumState(loop: t * 40, spur: 0), working: 3, waiting: 1, backdrop: bg, weather: Weather.fake)
-                let r = ImageRenderer(content: Canvas { ctx, size in scene.draw(&ctx) }.frame(width: 1000, height: 600)); r.scale = 2
+                let shown = cached ? backdrop.withDisplay(scene) : scene
+                let r = ImageRenderer(content: Canvas { ctx, size in shown.draw(&ctx) }.frame(width: 1000, height: 600)); r.scale = 2
                 _ = r.cgImage
             }
             print("\(name): \(String(format: "%.1f", Date().timeIntervalSince(start) / Double(n) * 1000)) ms/Bild")

@@ -36,6 +36,8 @@ struct OfficeScene {
     let todayTokens: Int?
     /// Vorgerenderter statischer Hintergrund (Wand + Parkett, Landschaft); nil = direkt zeichnen.
     let backdrop: OfficeBackdrop.Images?
+    /// Pre-rendered wall display (OfficeBackdrop.withDisplay); nil = draw directly.
+    var display: (image: CGImage, scale: CGFloat)?
     /// Echtes Wetter hinter dem Glas; nil = Schönwetter wie bisher.
     let weather: Weather?
     /// Wie trüb es draußen ist (0 = klar) und wie viel Schnee liegt – vorab aus weather
@@ -639,10 +641,44 @@ struct OfficeScene {
         }
     }
 
-    /// Wand-Display: Uhr, Aktivitätsringe fürs Kontingent, Teamstatus.
+    static let displayRect = CGRect(x: 728, y: 72, width: 246, height: 146)
+    /// How often the display face was actually drawn (selftest: it must not happen once per frame).
+    static var displayFaceDraws = 0
+
+    /// Wall display: clock, activity rings for the quota, team status.
     private func drawDisplay(_ ctx: inout GraphicsContext) {
-        let r = CGRect(x: 728, y: 72, width: 246, height: 146)
+        let r = Self.displayRect
         shadow(&ctx, CGRect(x: r.minX + 10, y: r.maxY - 6, width: r.width - 20, height: 14), dark ? 0.3 : 0.10)
+        // Pre-rendered by OfficeBackdrop.withDisplay (only when the content changes); snapshots draw directly
+        if let d = display { ctx.draw(Image(decorative: d.image, scale: d.scale), in: r) } else { drawDisplayFace(&ctx) }
+    }
+
+    /// The display face on its own, for OfficeBackdrop's cache.
+    func drawDisplayFaceOnly(_ ctx: inout GraphicsContext) {
+        ctx.translateBy(x: -Self.displayRect.minX, y: -Self.displayRect.minY)
+        drawDisplayFace(&ctx)
+    }
+
+    /// Everything the display face shows. It changes at most once a minute (clock), so the face is drawn once into an
+    /// image and reused; resolving and measuring its texts on every frame cost most of the office's CPU.
+    struct DisplayKey: Equatable {
+        let scale: CGFloat, dark: Bool, dayness: Int, german: Bool, minute: Int
+        let session: Double?, weekly: Double?, exhausts: Int?, hasForecast: Bool, tokens: Int?
+        let weatherSymbol: String?, temperature: Int?
+        let empty: Bool, working: Int, waiting: Int, overflow: Int
+        init(_ s: OfficeScene, scale: CGFloat) {
+            self.scale = scale; dark = s.dark; dayness = Int((s.dayness * 100).rounded()); german = Lang.isGerman
+            minute = Int(s.date.timeIntervalSinceReferenceDate / 60)
+            session = s.session; weekly = s.weekly; hasForecast = s.forecast != nil
+            exhausts = s.forecast?.exhaustsAt.map { Int($0.timeIntervalSinceReferenceDate / 60) }; tokens = s.todayTokens
+            weatherSymbol = s.weather?.symbol; temperature = s.weather.map { Int($0.temperature.rounded()) }
+            empty = s.actors.isEmpty; working = s.working; waiting = s.waiting; overflow = s.overflow
+        }
+    }
+
+    private func drawDisplayFace(_ ctx: inout GraphicsContext) {
+        Self.displayFaceDraws += 1
+        let r = Self.displayRect
         ctx.fill(Path(roundedRect: r, cornerRadius: 12, style: .continuous), with: vgrad([tone.displayTop, tone.displayBottom], r.minY, r.maxY))
         let bezel = r.insetBy(dx: 2, dy: 2)
         ctx.fill(Path(roundedRect: bezel, cornerRadius: 10.5, style: .continuous), with: .color(rgb(0x0B0B0D)))
@@ -2040,5 +2076,24 @@ final class OfficeBackdrop {
         renderedAt = now
         images = Images(room: r, land: l, scale: px)
         return images
+    }
+
+    private var display: (key: OfficeScene.DisplayKey, image: CGImage)?
+
+    /// The scene with its wall display pre-rendered at the backdrop's pixel scale. Re-rendered only when what the
+    /// display shows changes (at most about once a minute), not on every frame.
+    func withDisplay(_ scene: OfficeScene) -> OfficeScene {
+        guard let px = scene.backdrop?.scale else { return scene }
+        let key = OfficeScene.DisplayKey(scene, scale: px)
+        if display?.key != key {
+            let r = OfficeScene.displayRect
+            let renderer = ImageRenderer(content: Canvas { c, _ in scene.drawDisplayFaceOnly(&c) }.frame(width: r.width, height: r.height))
+            renderer.scale = px
+            guard let img = renderer.cgImage else { return scene }
+            display = (key, img)
+        }
+        var s = scene
+        s.display = display.map { ($0.image, px) }
+        return s
     }
 }

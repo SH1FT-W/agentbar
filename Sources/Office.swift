@@ -475,12 +475,12 @@ struct OfficeView: View {
                 let moving = model.animating || vacuum.spur < OfficeScene.vacuumSpurLength || (w.map { $0.raining || $0.kind == .snow } ?? false) || fest.animated || Moments.animating(now)
                 let bg = backdrop.images(dark: dark, dayness: OfficeScene.dayness(date: tl.date, dark: dark, daylight: daylight),
                                          scale: fit * displayScale, now: now, weather: w, date: tl.date)
-                let scene = OfficeScene(time: now, date: tl.date, dark: dark, daylight: daylight,
+                let scene = backdrop.withDisplay(OfficeScene(time: now, date: tl.date, dark: dark, daylight: daylight,
                                         actors: actors, overflow: overflow, hovered: hovered,
                                         session: quota.shownSession?.percent, weekly: quota.shownWeekly?.percent,
                                         plan: quota.plan, cpu: load.cpu, vacuum: vacuum,
                                         working: monitor.workingCount, waiting: monitor.waitingCount,
-                                        forecast: quota.forecast, todayTokens: stats.today?.tokens.total, backdrop: bg, weather: w, festive: fest)
+                                        forecast: quota.forecast, todayTokens: stats.today?.tokens.total, backdrop: bg, weather: w, festive: fest))
                 ZStack(alignment: .topLeading) {
                     Canvas { ctx, size in
                         ctx.scaleBy(x: size.width / OfficeScene.size.width, y: size.height / OfficeScene.size.height)

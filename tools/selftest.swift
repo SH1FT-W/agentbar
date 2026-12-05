@@ -461,6 +461,29 @@ struct SelfTest {
             let after = OfficeScene.symbolVariants.count
             expect(before > 0, "Symbole werden gezählt (\(before) Varianten)")
             expect(after == before, "300 weitere Bilder → keine neuen Symbol-Varianten (\(before) → \(after))")
+
+            // The wall display resolved, measured and drew all its texts on every frame (about 60 % of the scene's
+            // drawing time, ~30 % CPU with the office open). Its content changes at most once a minute.
+            print("Büro: Wand-Display nur bei Änderung neu gezeichnet (#1)")
+            let date = Calendar.current.date(bySettingHour: 11, minute: 20, second: 0, of: now)!
+            let td = date.timeIntervalSinceReferenceDate
+            let cache = OfficeBackdrop()
+            let bg = cache.images(dark: false, dayness: 1, scale: 2, now: td)
+            func frame(_ i: Int, session: Double = 42) {
+                let t = td + Double(i) / 30
+                let (actors, overflow) = model.actors(for: figs, now: t)
+                let scene = cache.withDisplay(OfficeScene(time: t, date: date.addingTimeInterval(Double(i) / 30), dark: false, daylight: true, actors: actors,
+                                        overflow: overflow, hovered: nil, session: session, weekly: 18, plan: nil, cpu: 0.3, vacuum: .docked,
+                                        working: 1, waiting: 2, backdrop: bg, fixedDayness: 1))
+                _ = ImageRenderer(content: Canvas { c, _ in scene.draw(&c) }.frame(width: 1000, height: 600)).cgImage
+            }
+            frame(0)
+            let d0 = OfficeScene.displayFaceDraws
+            for i in 1..<300 { autoreleasepool { frame(i) } }
+            let d1 = OfficeScene.displayFaceDraws
+            expect(d1 == d0, "300 Bilder in derselben Minute → Display nicht neu gezeichnet (\(d1 - d0)×)")
+            frame(300, session: 43)
+            expect(OfficeScene.displayFaceDraws == d1 + 1, "Kontingent ändert sich → Display einmal neu gezeichnet")
         }
 
         print("Sprache: \(Lang.isGerman ? "Deutsch" : "Englisch")")
