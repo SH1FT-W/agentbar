@@ -6,6 +6,8 @@ on:
   push:
     paths: [ "Resources/AppIcon.icon/**", ".github/workflows/icon.yml" ]
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   icon:
     runs-on: macos-26
