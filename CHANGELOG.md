@@ -4,6 +4,15 @@ Release notes for each version are on the [GitHub releases page](https://github.
 
 ## Unreleased
 
+## 26.12.3
+
+### Fixed
+- Usage: in the last minute before a reset the menu said "Resets in 0 min" and the notification "Fresh window in 0 min". They now say "Resets in < 1 min" and "A fresh window starts any moment".
+- VoiceOver: the two hour pop-ups of the quiet hours have names, and a session row says when its context is almost full (the small bar is hidden from VoiceOver).
+
+### Changed
+- Settings: quiet hours with the same start and end hour have no effect; the settings now say so instead of staying silent.
+
 ## 26.12.2
 
 ### Fixed
