@@ -303,8 +303,10 @@ enum Prefs {
     static let notifyContext = "notifyContext"
     static let notifyStalled = "notifyStalled"     // „hängt?“ – working ohne Ereignis > 10 Min.
     static let quietHours = "quietHours"           // Ruhezeiten an/aus
-    static let quietFrom = "quietFrom"             // Stunde 0…23
+    static let quietFrom = "quietFrom"             // hour 0…23 (kept as is, so settings saved before minutes existed still apply)
     static let quietTo = "quietTo"
+    static let quietFromMinute = "quietFromMinute" // minute 0…59 added to quietFrom; missing = full hour
+    static let quietToMinute = "quietToMinute"
     static let updateSkipped = "updateSkipped"         // „Diese Version überspringen“ im Update-Fenster
     static let hookHintDismissed = "hookHintDismissed" // Karte „Präzise Erkennung“ im Menü weggeklickt
     static let notifyPeers = "notifyPeers"         // Mitteilungen auch für andere Macs
@@ -322,7 +324,7 @@ enum Prefs {
             showCount: true, showQuota: false, visibleHours: 2.0,
             officeFloating: true, officeOpacity: 1.0, officeDaylight: true,
             keepAwake: KeepAwakeMode.off.rawValue, quotaEnabled: true, peersEnabled: false,
-            notifyContext: true, notifyStalled: false, quietHours: false, quietFrom: 22, quietTo: 7, notifyPeers: false,
+            notifyContext: true, notifyStalled: false, quietHours: false, quietFrom: 22, quietTo: 7, quietFromMinute: 0, quietToMinute: 0, notifyPeers: false,
             weatherEnabled: false, officeFestive: true,
         ])
     }

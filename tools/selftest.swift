@@ -510,6 +510,63 @@ struct SelfTest {
             expect(resetText(Date().addingTimeInterval(150)).contains(" 2 "), "2½ Min. vorher → „in 2 Min.“")
         }
 
+        print("Ruhezeiten mit Minuten")
+        do {
+            let suite = "agentbar.selftest.quiet"
+            let d = UserDefaults(suiteName: suite)!
+            defer { d.removePersistentDomain(forName: suite) }
+            d.removePersistentDomain(forName: suite)
+            func quiet(_ h: Int, _ m: Int) -> Bool { Notifier.quietNow(date(2026, 12, 20, h, m), calendar: cal, defaults: d) }
+            // Settings saved before minutes existed: only the hour keys are stored
+            d.set(true, forKey: Prefs.quietHours); d.set(22, forKey: Prefs.quietFrom); d.set(7, forKey: Prefs.quietTo)
+            expect(!quiet(21, 59) && quiet(22, 0) && quiet(3, 0) && quiet(6, 59) && !quiet(7, 0),
+                   "alte Einstellung 22 → 7 ohne Minuten gilt weiter (22:00 bis 6:59)")
+            d.set(30, forKey: Prefs.quietFromMinute); d.set(6, forKey: Prefs.quietTo); d.set(45, forKey: Prefs.quietToMinute)
+            expect(!quiet(22, 29) && quiet(22, 30) && quiet(6, 44) && !quiet(6, 45), "22:30 → 6:45 über Mitternacht")
+            d.set(12, forKey: Prefs.quietFrom); d.set(15, forKey: Prefs.quietFromMinute); d.set(13, forKey: Prefs.quietTo); d.set(0, forKey: Prefs.quietToMinute)
+            expect(!quiet(12, 14) && quiet(12, 15) && quiet(12, 59) && !quiet(13, 0), "12:15 → 13:00 am Tag")
+            d.set(12, forKey: Prefs.quietTo); d.set(15, forKey: Prefs.quietToMinute)
+            expect(!quiet(12, 15) && !quiet(0, 0), "gleiche Uhrzeit mit Minuten → aus")
+            d.set(45, forKey: Prefs.quietToMinute)
+            expect(quiet(12, 30) && !quiet(12, 45), "gleiche Stunde, andere Minuten → 12:15 bis 12:44")
+            d.set(99, forKey: Prefs.quietFromMinute); d.set(30, forKey: Prefs.quietFrom)
+            expect(Notifier.quietMinuteOfDay(d, Prefs.quietFrom, Prefs.quietFromMinute) == 23 * 60 + 59, "ungültige Werte → auf 23:59 begrenzt")
+            d.set(false, forKey: Prefs.quietHours)
+            expect(!quiet(12, 30), "ausgeschaltet → nie ruhig")
+            let t = QuietTime.date(hour: 6, minute: 45, calendar: cal)
+            expect(QuietTime.parts(t, calendar: cal) == (6, 45), "Zeitfeld: 6:45 hin und zurück")
+        }
+
+        print("Einstellungen mit eingeschalteten Ruhezeiten (Snapshot)")
+        do {
+            _ = NSApplication.shared
+            Prefs.register()
+            let store = AppStore()
+            func render(quiet: Bool) -> NSBitmapImageRep? {
+                // Registration domain only: nothing is written to the test's preferences
+                UserDefaults.standard.register(defaults: [Prefs.quietHours: quiet, Prefs.quietFrom: 22, Prefs.quietFromMinute: 30,
+                                                          Prefs.quietTo: 6, Prefs.quietToMinute: 45])
+                let host = NSHostingView(rootView: SettingsView(height: 2600).environmentObject(store))
+                let win = NSWindow(contentRect: NSRect(x: -5000, y: -5000, width: 500, height: 2600), styleMask: .borderless, backing: .buffered, defer: false)
+                win.contentView = host
+                host.layoutSubtreeIfNeeded()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+                defer { win.close() }
+                guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
+                host.cacheDisplay(in: host.bounds, to: rep)
+                if let dir = ProcessInfo.processInfo.environment["AGENTBAR_SNAPSHOT_DIR"] {
+                    try? rep.representation(using: .png, properties: [:])?
+                        .write(to: URL(fileURLWithPath: dir).appendingPathComponent("settings-quiet-\(quiet ? "on" : "off").png"))
+                }
+                return rep
+            }
+            let off = render(quiet: false), on = render(quiet: true)
+            expect(on != nil && on!.pixelsWide >= 500 && on!.pixelsHigh >= 2600, "Einstellungen mit Ruhezeiten werden gezeichnet")
+            expect(on?.tiffRepresentation != off?.tiffRepresentation, "eingeschaltete Ruhezeiten zeigen zusätzlich die Uhrzeiten")
+            UserDefaults.standard.register(defaults: [Prefs.quietHours: false, Prefs.quietFrom: 22, Prefs.quietFromMinute: 0,
+                                                      Prefs.quietTo: 7, Prefs.quietToMinute: 0])
+        }
+
         print("Sprache: \(Lang.isGerman ? "Deutsch" : "Englisch")")
         print(failures == 0 ? "\nAlle Tests bestanden." : "\n\(failures) Test(s) fehlgeschlagen.")
         exit(failures == 0 ? 0 : 1)

@@ -4,6 +4,12 @@ Release notes for each version are on the [GitHub releases page](https://github.
 
 ## Unreleased
 
+### Added
+- Settings: quiet hours start and end at any minute (for example 22:30 to 6:45), not only on the full hour. Quiet hours you set before keep their hours and start on the full hour as before.
+
+### Changed
+- Tests: the self tests render the settings with quiet hours switched on, and CI runs them in German and in English.
+
 ## 26.12.3
 
 ### Fixed

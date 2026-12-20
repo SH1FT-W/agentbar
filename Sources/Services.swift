@@ -407,14 +407,25 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         c.requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
-    /// Ruhezeiten (Stunden, über Mitternacht möglich: 22 → 7 = 22:00 bis 6:59). Von = Bis gilt als aus.
-    static func quietNow(_ date: Date = Date()) -> Bool {
-        let d = UserDefaults.standard
+    /// Quiet hours, may span midnight: 22:30 → 6:45 = 22:30 to 6:44. Start = end counts as off.
+    /// The hour keys are the ones stored before minutes existed; a missing minute key means the full hour.
+    static func quietNow(_ date: Date = Date(), calendar: Calendar = .current, defaults d: UserDefaults = .standard) -> Bool {
         guard d.bool(forKey: Prefs.quietHours) else { return false }
-        let from = d.integer(forKey: Prefs.quietFrom), to = d.integer(forKey: Prefs.quietTo)
-        let h = Calendar.current.component(.hour, from: date)
+        let c = calendar.dateComponents([.hour, .minute], from: date)
+        return isQuiet(minuteOfDay: (c.hour ?? 0) * 60 + (c.minute ?? 0),
+                       from: quietMinuteOfDay(d, Prefs.quietFrom, Prefs.quietFromMinute),
+                       to: quietMinuteOfDay(d, Prefs.quietTo, Prefs.quietToMinute))
+    }
+
+    /// Stored start or end as minute of the day, clamped to a valid time.
+    static func quietMinuteOfDay(_ d: UserDefaults, _ hourKey: String, _ minuteKey: String) -> Int {
+        min(max(d.integer(forKey: hourKey), 0), 23) * 60 + min(max(d.integer(forKey: minuteKey), 0), 59)
+    }
+
+    /// Whether `minuteOfDay` lies in [from, to), wrapping past midnight when from > to; from == to is never quiet.
+    static func isQuiet(minuteOfDay m: Int, from: Int, to: Int) -> Bool {
         if from == to { return false }
-        return from < to ? (h >= from && h < to) : (h >= from || h < to)
+        return from < to ? (m >= from && m < to) : (m >= from || m < to)
     }
 
     /// replacing: identifier of an earlier notification this one replaces (one "waiting" banner per session)
