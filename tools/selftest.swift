@@ -502,6 +502,14 @@ struct SelfTest {
             expect(!office.showsOfficeView, "geschlossen → Ansicht freigegeben")
         }
 
+        print("Kontingent: letzte Minute vor dem Reset")
+        do {
+            let soon = Date().addingTimeInterval(30)
+            expect(!resetText(soon).contains(" 0 "), "30 Sek. vor dem Reset → nicht „in 0 Min.“ (\(resetText(soon)))")
+            expect(!freshWindowText(soon).contains(" 0 "), "Mitteilung 30 Sek. vorher → nicht „in 0 Min.“ (\(freshWindowText(soon)))")
+            expect(resetText(Date().addingTimeInterval(150)).contains(" 2 "), "2½ Min. vorher → „in 2 Min.“")
+        }
+
         print("Sprache: \(Lang.isGerman ? "Deutsch" : "Englisch")")
         print(failures == 0 ? "\nAlle Tests bestanden." : "\n\(failures) Test(s) fehlgeschlagen.")
         exit(failures == 0 ? 0 : 1)

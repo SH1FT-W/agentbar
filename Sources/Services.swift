@@ -366,6 +366,8 @@ func resetText(_ date: Date?) -> String {
     guard let date else { return "" }
     let s = Int(date.timeIntervalSinceNow)
     if s <= 0 { return L("gleich neu", "Resets soon") }
+    // The last minute would otherwise read "in 0 min"
+    if s < 60 { return L("neu in < 1 Min.", "Resets in < 1 min") }
     if s < 3600 { return L("neu in \(s / 60) Min.", "Resets in \(s / 60) min") }
     let hm = "\(s / 3600):\(String(format: "%02d", (s % 3600) / 60))"
     if s < 86400 { return L("neu in \(hm) Std.", "Resets in \(hm) h") }
@@ -376,7 +378,7 @@ func resetText(_ date: Date?) -> String {
 /// Ganzer Satz für Mitteilungen: „Neues Kontingent in 1:20 Std.“
 func freshWindowText(_ date: Date) -> String {
     let s = Int(date.timeIntervalSinceNow)
-    if s <= 0 { return L("Gleich gibt es neues Kontingent.", "A fresh window starts any moment.") }
+    if s < 60 { return L("Gleich gibt es neues Kontingent.", "A fresh window starts any moment.") }
     if s < 3600 { return L("Neues Kontingent in \(s / 60) Min.", "Fresh window in \(s / 60) min.") }
     let hm = "\(s / 3600):\(String(format: "%02d", (s % 3600) / 60))"
     if s < 86400 { return L("Neues Kontingent in \(hm) Std.", "Fresh window in \(hm) h.") }
