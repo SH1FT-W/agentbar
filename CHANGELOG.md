@@ -2,7 +2,7 @@
 
 Release notes for each version are on the [GitHub releases page](https://github.com/SH1FT-W/agentbar/releases). Changes not released yet are listed under *Unreleased*.
 
-## Unreleased
+## 26.12.5
 
 ### Fixed
 - Settings: notices from the actions in Settings now show at the top of the Settings window as well, not only in the menu. Before, a failed *Set Up* of precise detection (for example a broken `~/.claude/settings.json`) or a failed *Launch at login* left the Settings window unchanged.
