@@ -370,7 +370,7 @@ struct SessionRow: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(s.displayName)\(s.remoteControl ? ", Remote Control" : ""), \(s.status.label), \(subtitle)")
+            .accessibilityLabel("\(s.displayName)\(s.remoteControl ? ", Remote Control" : ""), \(s.status.label), \(subtitle)\(contextSpoken)")
             .accessibilityHint(expanded ? L("Details ausblenden", "Hide details") : L("Details zeigen", "Show details"))
             .accessibilityAction(named: L("Zur Sitzung", "Go to Session")) { if s.device == nil { Focus.open(s) } }
             .contextMenu { if s.device == nil { actions } }
@@ -393,6 +393,12 @@ struct SessionRow: View {
             }
             .help(s.contextFill.map { L("Kontext", "Context") + " " + percentText(Int(($0 * 100).rounded())) + L(" von ", " of ") + s.contextWindowText } ?? "")
         }
+    }
+
+    /// The context bar is hidden from VoiceOver, so the row says it once the context is almost full.
+    private var contextSpoken: String {
+        guard session.contextWarning, let f = session.contextFill else { return "" }
+        return ", " + L("Kontext fast voll", "context almost full") + ", " + percentText(Int((f * 100).rounded()))
     }
 
     private var helperCount: Int { session.workingHelpers > 0 ? session.workingHelpers : session.subagents.count }

@@ -164,12 +164,13 @@ struct SettingsView: View {
                 if quietHours {
                     LabeledContent {
                         HStack(spacing: 6) {
-                            hourPicker($quietFrom)
+                            hourPicker($quietFrom, label: L("Ruhezeit von", "Quiet hours from"))
                             Text(L("bis", "to")).foregroundStyle(.secondary)
-                            hourPicker($quietTo)
+                            hourPicker($quietTo, label: L("Ruhezeit bis", "Quiet hours to"))
                         }
                     } label: {
-                        SettingLabel(L("Von", "From"), nil, .clear)
+                        SettingLabel(L("Von", "From"), nil, .clear,
+                                     note: quietFrom == quietTo ? L("Gleiche Uhrzeit: Ruhezeiten wirken so nicht.", "Same hour: quiet hours have no effect.") : nil)
                     }
                 }
             }
@@ -358,11 +359,12 @@ struct SettingsView: View {
         .frame(minHeight: height ?? 420, idealHeight: height ?? 680, maxHeight: height ?? .infinity)
     }
 
-    private func hourPicker(_ value: Binding<Int>) -> some View {
-        Picker("", selection: value) {
+    private func hourPicker(_ value: Binding<Int>, label: String) -> some View {
+        Picker(label, selection: value) {
             ForEach(0..<24, id: \.self) { h in Text(String(format: "%02d:00", h)).tag(h) }
         }
         .labelsHidden().fixedSize()
+        .accessibilityLabel(label)   // labelsHidden alone left VoiceOver with two unnamed pop-ups
     }
 }
 
