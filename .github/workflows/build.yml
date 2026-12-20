@@ -21,5 +21,13 @@ jobs:
           swiftc --version
       - name: Bauen
         run: ./build.sh
-      - name: Selbsttests
+      - name: Selbsttests auf Deutsch
+        # Fixed language: the runner's system language would otherwise decide which texts are checked
         run: ./build.sh test
+        env:
+          AGENTBAR_LANG: de
+      - name: Selbsttests auf Englisch
+        # Same binary as above; AGENTBAR_LANG switches every L(de, en) text, so English-only regressions show up too
+        run: build/selftest
+        env:
+          AGENTBAR_LANG: en
