@@ -4,6 +4,15 @@ Release notes for each version are on the [GitHub releases page](https://github.
 
 ## Unreleased
 
+### Fixed
+- Settings: notices from the actions in Settings now show at the top of the Settings window as well, not only in the menu. Before, a failed *Set Up* of precise detection (for example a broken `~/.claude/settings.json`) or a failed *Launch at login* left the Settings window unchanged.
+
+### Changed
+- Settings: *Holiday decorations* names every occasion it covers (Valentine's Day, Easter, Halloween, Advent to New Year's Eve), and the greyed out *Real weather behind the glass* says it needs a weather location.
+- Docs: the README says that the usage warnings at 80 % and 95 % are defaults you can change, and the version line on the project page is current again.
+
+## 26.12.4
+
 ### Added
 - Settings: quiet hours start and end at any minute (for example 22:30 to 6:45), not only on the full hour. Quiet hours you set before keep their hours and start on the full hour as before.
 

@@ -32,7 +32,7 @@ AgentBar liest nur, was Claude Code auf deinem Mac schreibt. Es beantwortet kein
 | Echtes Wetter hinter der Glasfront | einen Ort |
 | Sitzungen deiner anderen Macs | denselben Kopplungscode auf jedem Mac |
 
-**Neu in 26.12:** das Büro wächst nicht mehr über Tage um Hunderte MB, während ein Agent wartet, braucht weniger CPU, solange es sichtbar ist, bleibt beim ersten Öffnen nach dem Start nicht mehr schwarz, VoiceOver nennt jetzt die Ruhezeit-Felder und einen fast vollen Kontext, und Ruhezeiten beginnen und enden auf jede Minute (22:30 bis 6:45). Jede Änderung steht in den [Releases](https://github.com/SH1FT-W/agentbar/releases).
+**Neu in 26.12:** das Büro wächst nicht mehr über Tage um Hunderte MB, während ein Agent wartet, braucht weniger CPU, solange es sichtbar ist, bleibt beim ersten Öffnen nach dem Start nicht mehr schwarz, VoiceOver nennt jetzt die Ruhezeit-Felder und einen fast vollen Kontext, Ruhezeiten beginnen und enden auf jede Minute (22:30 bis 6:45), und die Einstellungen zeigen jetzt, wenn das Einrichten der Hooks scheitert. Jede Änderung steht in den [Releases](https://github.com/SH1FT-W/agentbar/releases).
 
 <a id="loslegen"></a><a id="installieren"></a><a id="einrichten"></a>
 ## Loslegen
@@ -86,7 +86,7 @@ cd agentbar
 | Kontingent-Ringe | Dein 5-Stunden- und Wochenkontingent im Apple-Watch-Stil, mit Prognose, wie lange das Fenster bei deinem Tempo reicht. |
 | Heute und 7 Tage | Tokens, API-Gegenwert und Sitzungen pro Tag, ein 7-Tage-Diagramm und deine Top-Projekte von heute. |
 | Büro (⌃⌥A) | Ein schwebendes Fenster mit einer Figur pro Sitzung. Sie tippt beim Arbeiten, hebt die Hand, wenn sie dich braucht, geht in der Pause in die Lounge und wirkt müder, je voller ihr Kontext ist. |
-| Mitteilungen | Wenn ein Agent dich braucht (mit seiner Frage), fertig ist, scheitert, der Kontext voll wird oder er hängt. Freigaben nach höchstens 10 Sekunden, der Rest nach einer Verzögerung deiner Wahl (Standard 20 Sekunden), einmal je Wartezustand. Kontingent-Warnungen bei 80 % und 95 %. Ruhezeiten auf die Minute genau und „1 Std. stumm“. |
+| Mitteilungen | Wenn ein Agent dich braucht (mit seiner Frage), fertig ist, scheitert, der Kontext voll wird oder er hängt. Freigaben nach höchstens 10 Sekunden, der Rest nach einer Verzögerung deiner Wahl (Standard 20 Sekunden), einmal je Wartezustand. Kontingent-Warnungen standardmäßig bei 80 % und 95 %. Ruhezeiten auf die Minute genau und „1 Std. stumm“. |
 | Wach bleiben | Verhindert den Ruhezustand, immer oder nur, solange Agenten arbeiten. |
 
 Ein Klick auf eine Figur oder Return auf einer Zeile holt genau den richtigen Tab nach vorn: Terminal und iTerm2 per tty, Ghostty per Ordner. Im Menü: Pfeiltasten wählen, Leertaste klappt auf, ⌘R lädt neu, ⌘, öffnet die Einstellungen. Jede Zeile und jeder Ring hat eine VoiceOver-Beschriftung.

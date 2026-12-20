@@ -567,6 +567,32 @@ struct SelfTest {
                                                       Prefs.quietTo: 7, Prefs.quietToMinute: 0])
         }
 
+        print("Einstellungen zeigen Hinweise wie das Menü (z. B. Hooks-Fehler)")
+        do {
+            let store = AppStore()
+            func render() -> Data? {
+                let host = NSHostingView(rootView: SettingsView(height: 2600).environmentObject(store))
+                let win = NSWindow(contentRect: NSRect(x: -5000, y: -5000, width: 500, height: 2600), styleMask: .borderless, backing: .buffered, defer: false)
+                win.contentView = host
+                host.layoutSubtreeIfNeeded()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+                defer { win.close() }
+                guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
+                host.cacheDisplay(in: host.bounds, to: rep)
+                if store.message != nil, let dir = ProcessInfo.processInfo.environment["AGENTBAR_SNAPSHOT_DIR"] {
+                    try? rep.representation(using: .png, properties: [:])?
+                        .write(to: URL(fileURLWithPath: dir).appendingPathComponent("settings-message.png"))
+                }
+                return rep.tiffRepresentation
+            }
+            store.message = nil
+            let without = render()
+            store.message = "settings.json: " + L("settings.json ist kein JSON-Objekt", "settings.json is not a JSON object")
+            let with = render()
+            store.message = nil
+            expect(without != nil && with != without, "Fehler beim Einrichten der Hooks steht auch in den Einstellungen")
+        }
+
         print("Sprache: \(Lang.isGerman ? "Deutsch" : "Englisch")")
         print(failures == 0 ? "\nAlle Tests bestanden." : "\n\(failures) Test(s) fehlgeschlagen.")
         exit(failures == 0 ? 0 : 1)

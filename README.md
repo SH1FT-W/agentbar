@@ -32,7 +32,7 @@ AgentBar only reads what Claude Code writes on your Mac. It cannot answer prompt
 | Real weather behind the office window | a location |
 | Sessions from your other Macs | the same pairing code on every Mac |
 
-**New in 26.12:** the Office no longer grows by hundreds of MB over days while an agent is waiting, uses less CPU while it is visible, no longer stays black on the first open after launch, VoiceOver now names the quiet hours fields and an almost full context, and quiet hours can start and end at any minute (22:30 to 6:45). Every change is in the [releases](https://github.com/SH1FT-W/agentbar/releases).
+**New in 26.12:** the Office no longer grows by hundreds of MB over days while an agent is waiting, uses less CPU while it is visible, no longer stays black on the first open after launch, VoiceOver now names the quiet hours fields and an almost full context, quiet hours can start and end at any minute (22:30 to 6:45), and Settings now show when setting up the hooks fails. Every change is in the [releases](https://github.com/SH1FT-W/agentbar/releases).
 
 <a id="get-started"></a><a id="install"></a><a id="set-up"></a>
 ## Get started
@@ -86,7 +86,7 @@ cd agentbar
 | Usage rings | Your 5-hour and weekly plan usage, Apple Watch style, with a forecast of how long the window lasts at your pace. |
 | Today and 7 days | Tokens, API-equivalent cost and sessions per day, a 7-day chart and your top projects today. |
 | Office (⌃⌥A) | A floating window with a character per session. It types while working, raises a hand when it needs you, goes to the lounge when idle and looks tired as its context fills up. |
-| Notifications | When an agent needs you (with its actual question), finishes, fails, runs out of context or seems stuck. Permission prompts after 10 seconds at most, the rest after a delay you choose (20 seconds by default), once per waiting state. Usage warnings at 80 % and 95 %. Quiet hours to the minute and a one-hour mute. |
+| Notifications | When an agent needs you (with its actual question), finishes, fails, runs out of context or seems stuck. Permission prompts after 10 seconds at most, the rest after a delay you choose (20 seconds by default), once per waiting state. Usage warnings at 80 % and 95 % by default. Quiet hours to the minute and a one-hour mute. |
 | Keep awake | Stops your Mac from sleeping, always or only while agents work. |
 
 Click a character or press Return on a row and the exact tab comes to the front: Terminal and iTerm2 by tty, Ghostty by folder. In the menu: arrow keys select, Space expands, ⌘R reloads, ⌘, opens Settings. Every row and ring has a VoiceOver label.

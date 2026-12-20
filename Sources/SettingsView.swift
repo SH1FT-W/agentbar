@@ -91,6 +91,13 @@ struct SettingsView: View {
                 }
             }
 
+            // Results of actions started here (hooks, login item) also show here, not only in the menu
+            if let msg = store.message {
+                Section {
+                    Notice(text: msg) { store.message = nil }
+                }
+            }
+
             Section(L("Allgemein", "General")) {
                 Toggle(isOn: Binding(get: { store.loginItemEnabled }, set: { store.setLoginItem($0) })) {
                     SettingLabel(L("Beim Anmelden starten", "Launch at login"), "power", .gray)
@@ -301,7 +308,8 @@ struct SettingsView: View {
                 Toggle(isOn: $daylight) { SettingLabel(L("Himmel folgt der Tageszeit", "Sky follows time of day"), "sun.horizon.fill", .cyan) }
                 Toggle(isOn: $festive) {
                     SettingLabel(L("Feiertags-Deko", "Holiday decorations"), "gift.fill", .red,
-                                 note: L("Advent, Weihnachten, Silvester: das Büro schmückt sich selbst", "Advent, Christmas, New Year’s Eve: the office decorates itself"))
+                                 note: L("Valentinstag, Ostern, Halloween, Advent bis Silvester: das Büro schmückt sich selbst",
+                                         "Valentine’s Day, Easter, Halloween, Advent to New Year’s Eve: the office decorates itself"))
                 }
                 LabeledContent {
                     HStack(spacing: 8) {
@@ -323,7 +331,8 @@ struct SettingsView: View {
                 }
                 Toggle(isOn: $weatherEnabled) {
                     SettingLabel(L("Echtes Wetter hinter dem Glas", "Real weather behind the glass"), "cloud.sun.rain.fill", .indigo,
-                                 note: L("Regen, Schnee, Nebel, Gewitter und echte Sonnenzeiten", "Rain, snow, fog, storms and real sunrise and sunset"))
+                                 note: weatherPlace.isEmpty ? L("Braucht einen Wetter-Ort.", "Needs a weather location.")
+                                                    : L("Regen, Schnee, Nebel, Gewitter und echte Sonnenzeiten", "Rain, snow, fog, storms and real sunrise and sunset"))
                 }
                 .disabled(weatherPlace.isEmpty)
                 .onChange(of: weatherEnabled) { if weatherEnabled { store.office.weather.refreshIfNeeded() } }
