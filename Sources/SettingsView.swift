@@ -271,6 +271,7 @@ struct SettingsView: View {
                                 .textFieldStyle(.roundedBorder).frame(width: 150)
                                 .font(.system(size: 12, design: .monospaced))
                                 .onSubmit(applyCode)
+                                .accessibilityLabel(L("Kopplungscode eingeben", "Enter pairing code"))
                             Button(L("Übernehmen", "Use"), action: applyCode).disabled(codeInput.isEmpty)
                         }
                     } label: {
@@ -299,6 +300,7 @@ struct SettingsView: View {
                     HStack(spacing: 10) {
                         Slider(value: $opacity, in: 0.4...1).frame(width: 150)
                             .onChange(of: opacity) { store.office.applyPrefs() }
+                            .accessibilityLabel(L("Deckkraft", "Opacity"))
                         Text(percentText(Int((opacity * 100).rounded()))).monospacedDigit().foregroundStyle(.secondary)
                             .frame(width: 44, alignment: .trailing)
                     }
@@ -317,6 +319,7 @@ struct SettingsView: View {
                             TextField("", text: $placeInput, prompt: Text(L("z. B. Hamburg", "e.g. Seattle")))
                                 .textFieldStyle(.roundedBorder).frame(width: 150)
                                 .onSubmit(searchPlace)
+                                .accessibilityLabel(L("Wetter-Ort", "Weather location"))
                                 .onChange(of: placeInput) { placeProblem = nil }
                             if placeSearching { ProgressView().controlSize(.small) }
                             else { Button(L("Suchen", "Search"), action: searchPlace).disabled(placeInput.trimmingCharacters(in: .whitespaces).isEmpty) }
@@ -459,6 +462,8 @@ extension SettingsView {
         LabeledContent {
             HStack(spacing: 10) {
                 Slider(value: value, in: range, step: 5).frame(width: 150)
+                    .accessibilityLabel(title)
+                    .accessibilityValue(percentText(Int(value.wrappedValue)))   // not the position within the range
                 Text(percentText(Int(value.wrappedValue))).monospacedDigit().foregroundStyle(.secondary)
                     .frame(width: 44, alignment: .trailing)
             }

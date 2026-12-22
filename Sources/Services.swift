@@ -392,6 +392,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     var onOpen: ((String) -> Void)?
     /// „1 Std. stumm“ für eine Sitzung
     var onMute: ((String) -> Void)?
+    /// Click on a notification about a new version: Settings has the notes and the install button
+    var onOpenSettings: (() -> Void)?
 
     static let sessionCategory = "session"
 
@@ -429,7 +431,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// replacing: identifier of an earlier notification this one replaces (one "waiting" banner per session)
-    func post(title: String, subtitle: String? = nil, body: String, sessionId: String?, sound: Bool = true, replacing: String? = nil) {
+    func post(title: String, subtitle: String? = nil, body: String, sessionId: String?, sound: Bool = true, replacing: String? = nil,
+              opensSettings: Bool = false) {
         guard Bundle.main.bundleIdentifier != nil, !Self.quietNow() else { return }
         let content = UNMutableNotificationContent()
         content.title = title
@@ -441,6 +444,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             content.threadIdentifier = sessionId
             content.categoryIdentifier = Self.sessionCategory
         }
+        if opensSettings { content.userInfo["settings"] = true }
         let req = UNNotificationRequest(identifier: replacing ?? UUID().uuidString, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(req)
     }
@@ -458,6 +462,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             case UNNotificationDismissActionIdentifier: break
             default: DispatchQueue.main.async { self.onOpen?(id) }
             }
+        } else if response.notification.request.content.userInfo["settings"] != nil,
+                  response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+            DispatchQueue.main.async { self.onOpenSettings?() }
         }
         completionHandler()
     }

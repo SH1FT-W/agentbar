@@ -120,6 +120,7 @@ final class AppStore: ObservableObject {
             guard let s = self?.monitor.sessions.first(where: { $0.id == id }) else { return }
             Focus.open(s)
         }
+        notifier.onOpenSettings = { [weak self] in if let self { SettingsWindow.show(self) } }
         quota.onThreshold = { [weak self] alert, window in
             guard UserDefaults.standard.bool(forKey: Prefs.notifyQuota) else { return }
             let pct = percentText(Int(alert.percent.rounded(.down)))
@@ -137,7 +138,7 @@ final class AppStore: ObservableObject {
         updater.onFound = { [weak self] version in
             guard UserDefaults.standard.bool(forKey: Prefs.notifyUpdate) else { return }
             self?.notifier.post(title: L("AgentBar \(version) ist da", "AgentBar \(version) is available"),
-                                body: L("Installieren über das AgentBar-Menü.", "Install it from the AgentBar menu."), sessionId: nil)
+                                body: L("Installieren über das AgentBar-Menü.", "Install it from the AgentBar menu."), sessionId: nil, opensSettings: true)
         }
     }
 
