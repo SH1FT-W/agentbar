@@ -23,7 +23,8 @@ The app declares `enum AppConfig: SharedAppConfig` in its own sources (template:
 | `fetch-icon.sh` | Downloads the icon compiled by the `App-Icon` workflow into `Resources/`. |
 | `icon.yml` | The `App-Icon` workflow (Icon Composer `.icon` to `Assets.car` + `AppIcon.icns` with `actool`). Copy to `.github/workflows/`. |
 | `AppConfig.swift` | Template for the app's `AppConfig`. |
-| `check.sh` | Type checks the shared sources with the template in place of an app. |
+| `check.sh` | Type checks the shared sources with the template in place of an app and runs `shared-selftest.swift`. |
+| `shared-selftest.swift` | Self tests of the parts that need no app and no network (versions, release JSON, checksum, release notes). |
 
 ## Using it in an app
 

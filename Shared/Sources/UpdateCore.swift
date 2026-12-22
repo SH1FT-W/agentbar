@@ -242,7 +242,7 @@ private final class StripAuthOnRedirect: NSObject, URLSessionTaskDelegate {
 enum ReleaseNotes {
     /// GitHub Markdown roughly to plain text (for notifications and views without Markdown).
     static func cleanNotes(_ md: String) -> String {
-        md.split(separator: "\n", omittingEmptySubsequences: false)
+        lines(md)
             .map { line -> String in
                 var l = line.trimmingCharacters(in: .whitespaces)
                 while l.hasPrefix("#") { l.removeFirst() }
@@ -258,7 +258,7 @@ enum ReleaseNotes {
     /// Release notes as attributed text: inline Markdown (bold, code) with line breaks kept, list dashes turned
     /// into bullets and headings into bold lines, because inline Markdown knows neither lists nor headings.
     static func markdown(_ s: String) -> AttributedString {
-        let s = s.split(separator: "\n", omittingEmptySubsequences: false)
+        let s = lines(s)
             .map { line -> String in
                 if line.hasPrefix("- ") || line.hasPrefix("* ") { return "•  " + line.dropFirst(2) }
                 if line.hasPrefix("#") {
@@ -268,5 +268,12 @@ enum ReleaseNotes {
                 return String(line)
             }.joined(separator: "\n")
         return (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
+    }
+
+    /// Lines of a release text. GitHub's web editor saves CRLF, and "\r\n" is one Character in Swift,
+    /// so a plain split on "\n" would see a single line.
+    private static func lines(_ s: String) -> [Substring] {
+        s.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+            .split(separator: "\n", omittingEmptySubsequences: false)
     }
 }
