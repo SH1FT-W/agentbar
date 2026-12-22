@@ -9,6 +9,7 @@ Release notes for each version are on the [GitHub releases page](https://github.
 - First use: when AgentBar was already running before Claude Code (or Xcode's assistant or Cowork) was used for the first time, sessions showed up only after up to 5 minutes and then updated once a minute until the next launch. The new log folder is now noticed within seconds and watched like the others.
 - VoiceOver: the sliders for the usage warnings and the office opacity and the fields for the pairing code and the weather location have names, and the warning sliders read the percentage you set.
 - Clicking the notification about a new version did nothing; it now opens Settings, where the notes and the update button are.
+- Update notes that were edited on github.com lost their bullets and headings in the update window.
 
 ## 26.12.5
 
