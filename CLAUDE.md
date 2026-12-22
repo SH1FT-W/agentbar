@@ -7,12 +7,11 @@ Release-Ablauf, Labels, Fehler beheben): `~/.claude/CLAUDE.md`, hier nur das Rep
 - Repo ist **öffentlich**: nichts Persönliches in Code, Commits, Bilder (keine Namen, lokalen Pfade, echten
   Projektnamen, IPs). Vor jedem Release scannen (`git ls-files | grep …`, `strings` auf Bilder).
 - README (`README.md` + `README.de.md`), CHANGELOG, RELEASING.md, Release-Notizen und Commit-Texte auf Englisch.
-  Oberfläche zweisprachig über `L("de","en")`; Code-Kommentare englisch (bestehende deutsche nur bei Änderungen an der
-  Datei mit übersetzen).
+  Oberfläche zweisprachig über `L("de","en")`.
 - **Screenshots nur mit Demo-Daten:** Büro aus `tools/snapshot.swift`, Menü/Einstellungen aus
   `tools/snapshot_menu.swift`, je Sprache per `AGENTBAR_LANG=de|en` nach `docs/screenshots/{de,en}/`.
   `./build.sh snapshot`-Menübilder zeigen echte Sitzungen: nie veröffentlichen.
-- Lokal committen ok; installieren, pushen und releasen nur nach Rückfrage.
+- Installieren nur nach Rückfrage.
 - Gemeinsamer Code (Updater, Menü-Bausteine, Sprache, Bau-Werkzeuge) liegt in `Shared/` als subtree von
   SH1FT-W/swift-shared: dort ändern (`tools/check.sh`), dann `git subtree pull` (siehe RELEASING.md), nie direkt in
   `Shared/` oder als Kopie in `Sources/`.
