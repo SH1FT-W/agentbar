@@ -6,6 +6,7 @@ Release notes for each version are on the [GitHub releases page](https://github.
 
 ### Fixed
 - Cost: the API value of tokens uses the current list prices. Cache reads were counted at 10 % of the input price for every model, but cost 5 % on Opus and Sonnet 5.5 and 5.6 and 2.5 % on Fable 5.1 and 5.2; writes to the 1-hour cache were counted at 125 % instead of 200 %; Opus 5.6, Fable 5.2 and Haiku 5.5 had the price of an older model. Days that are already in the statistics keep their value.
+- First use: when AgentBar was already running before Claude Code (or Xcode's assistant or Cowork) was used for the first time, sessions showed up only after up to 5 minutes and then updated once a minute until the next launch. The new log folder is now noticed within seconds and watched like the others.
 
 ## 26.12.5
 

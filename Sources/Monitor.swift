@@ -181,6 +181,7 @@ private final class MonitorCore: @unchecked Sendable {
 
     private let queue = DispatchQueue(label: "agentbar.monitor", qos: .utility)
     private var stream: FSEventStreamRef?
+    private var watched: [String] = []                        // folders the stream was created with
     private var files: [String: FileState] = [:]          // Pfad → Zustand
     private var hooks: [String: HookState] = [:]          // session_id → letzter Hook
     private var hookOffset: UInt64 = 0
@@ -239,18 +240,39 @@ private final class MonitorCore: @unchecked Sendable {
         tickItem?.cancel()
         let item = DispatchWorkItem { [weak self] in
             guard let self else { return }
-            if Date().timeIntervalSince(lastFullScan) > (busy ? 60 : 300) { fullScan(sync: true) } else { emit() }
+            // A log folder that did not exist before (Claude Code, Xcode or Cowork used for the first time while
+            // AgentBar was already running): watch it from now on instead of finding changes only by full scans.
+            if watchable() != watched {
+                refreshRoots()
+                startEvents()
+                stats?.start(roots: roots.map(\.0))
+                fullScan(sync: true)
+            } else if Date().timeIntervalSince(lastFullScan) > (busy ? 60 : 300) { fullScan(sync: true) } else { emit() }
         }
         tickItem = item
-        queue.asyncAfter(deadline: .now() + (busy ? 2 : 15), execute: item)
+        // Without any Claude Code logs yet, look a little more often so the first session shows up quickly
+        let idle: TimeInterval = watched.contains(Paths.claudeProjects.path) ? 15 : 5
+        queue.asyncAfter(deadline: .now() + (busy ? 2 : idle), execute: item)
     }
 
     // MARK: FSEvents
 
+    /// The folders to watch that exist right now (FSEvents never reports a path that was missing at the start).
+    private func watchable() -> [String] {
+        [Paths.claudeProjects, Paths.xcodeProjects, Paths.desktopMeta, Paths.coworkRoot, Paths.support]
+            .map(\.path).filter { FileManager.default.fileExists(atPath: $0) }
+    }
+
+    /// Starts the event stream, or replaces it when the set of folders has changed.
     private func startEvents() {
-        let paths = ([Paths.claudeProjects, Paths.xcodeProjects, Paths.desktopMeta, Paths.coworkRoot, Paths.support]
-            .filter { FileManager.default.fileExists(atPath: $0.path) }
-            .map(\.path)) as CFArray
+        if let old = stream {
+            FSEventStreamStop(old)
+            FSEventStreamInvalidate(old)
+            FSEventStreamRelease(old)
+            stream = nil
+        }
+        watched = watchable()
+        let paths = watched as CFArray
         var ctx = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(),
                                        retain: nil, release: nil, copyDescription: nil)
         let cb: FSEventStreamCallback = { _, info, count, rawPaths, _, _ in

@@ -35,7 +35,33 @@ struct SelfTest {
         Festive.compute(date(y, m, d, h, min), cal: cal)
     }
 
+    /// Runs in a child process with an empty home folder: AgentBar starts before Claude Code was ever used.
+    /// Exit code 0 when the first session shows up, and later changes to it arrive, without a relaunch.
+    @MainActor static func firstRun() {
+        Prefs.register()
+        guard NSHomeDirectory() == ProcessInfo.processInfo.environment["CFFIXED_USER_HOME"] else { exit(3) }
+        let monitor = SessionMonitor()
+        func wait(_ seconds: Double, _ done: () -> Bool) -> Bool {
+            let end = Date().addingTimeInterval(seconds)
+            while Date() < end { if done() { return true }; RunLoop.main.run(until: Date().addingTimeInterval(0.1)) }
+            return done()
+        }
+        _ = wait(1.5) { false }
+        let dir = Paths.home.appendingPathComponent(".claude/projects/-demo")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let file = dir.appendingPathComponent("first.jsonl")
+        func line(_ text: String, _ role: String) -> String {
+            #"{"type":"\#(role)","timestamp":"\#(Date().ISO8601Format())","cwd":"/demo","message":{"role":"\#(role)","content":[{"type":"text","text":"\#(text)"}]}}"# + "\n"
+        }
+        try? line("hi", "user").write(to: file, atomically: false, encoding: .utf8)
+        guard wait(12, { monitor.sessions.first?.status == .working }) else { exit(1) }
+        // While a session works, full scans only run every 60 s: this change has to come from the event stream
+        if let h = try? FileHandle(forWritingTo: file) { h.seekToEndOfFile(); h.write(Data(line("done", "assistant").utf8)); try? h.close() }
+        exit(wait(8) { monitor.sessions.first?.status == .done } ? 0 : 2)
+    }
+
     @MainActor static func main() {
+        if CommandLine.arguments.contains("--first-run") { firstRun() }
         print("Versionen")
         expect(UpdateCore.isNewer("2.0", than: "1.7"), "2.0 > 1.7")
         expect(UpdateCore.isNewer("1.10", than: "1.9"), "1.10 > 1.9")
@@ -609,6 +635,19 @@ struct SelfTest {
             let with = render()
             store.message = nil
             expect(without != nil && with != without, "Fehler beim Einrichten der Hooks steht auch in den Einstellungen")
+        }
+
+        print("Erster Start ohne Claude Code")
+        do {
+            let home = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent("agentbar-firstrun-\(getpid())")
+            try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: home) }
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
+            p.arguments = ["--first-run"]
+            p.environment = ProcessInfo.processInfo.environment.merging(["CFFIXED_USER_HOME": home.path, "HOME": home.path]) { $1 }
+            try? p.run(); p.waitUntilExit()
+            expect(p.terminationStatus == 0, "erste Sitzung und ihre Änderungen erscheinen ohne Neustart (Code \(p.terminationStatus))")
         }
 
         print("Sprache: \(Lang.isGerman ? "Deutsch" : "Englisch")")
