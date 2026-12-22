@@ -512,11 +512,8 @@ private final class MonitorCore: @unchecked Sendable {
             if ctx > 0 { st.contextUsed = ctx; st.contextMax = max(st.contextMax, ctx) }
         }
         if let id = msg["id"] as? String, let u = msg["usage"] as? [String: Any], !st.model.isEmpty {
-            st.setUsage(id, model: st.model, TokenTally(
-                input: u["input_tokens"] as? Int ?? 0,
-                cacheWrite: u["cache_creation_input_tokens"] as? Int ?? 0,
-                cacheRead: u["cache_read_input_tokens"] as? Int ?? 0,
-                output: u["output_tokens"] as? Int ?? 0))
+            let t = TokenTally(usage: u)
+            st.setUsage(id, model: Pricing.priceKey(model: st.model, prompt: t.prompt), t)
         }
         let kinds = Set(content.compactMap { $0["type"] as? String })
         st.interrupted = false

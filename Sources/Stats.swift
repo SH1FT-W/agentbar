@@ -153,23 +153,23 @@ final class StatsCollector: @unchecked Sendable {
         let ts = (j["timestamp"] as? String).flatMap(parseISO8601) ?? Date()
         if p.born > 0, ts.timeIntervalSince1970 < p.born - 120 { return }   // kopierte ältere Nachricht
         guard !excluded.contains(session) else { return }
-        let t = TokenTally(input: u["input_tokens"] as? Int ?? 0, cacheWrite: u["cache_creation_input_tokens"] as? Int ?? 0,
-                           cacheRead: u["cache_read_input_tokens"] as? Int ?? 0, output: u["output_tokens"] as? Int ?? 0)
-        let before = p.recent[id].map { TokenTally(input: $0[0], cacheWrite: $0[1], cacheRead: $0[2], output: $0[3]) }
+        let t = TokenTally(usage: u)
+        // Entries saved by older versions have no fifth value (1-hour cache writes)
+        let before = p.recent[id].map { TokenTally(input: $0[0], cacheWrite: $0[1], cacheRead: $0[2], output: $0[3], cacheWrite1h: $0.count > 4 ? $0[4] : 0) }
         if before == nil {
             guard seenIds.insert(id.hashValue).inserted else { return }   // schon in einer anderen Datei gezählt
             if seenIds.count > 300_000 { seenIds.removeAll() }
             p.order.append(id)
             if p.order.count > 16 { p.recent[p.order.removeFirst()] = nil }
         }
-        p.recent[id] = [t.input, t.cacheWrite, t.cacheRead, t.output]
+        p.recent[id] = [t.input, t.cacheWrite, t.cacheRead, t.output, t.cacheWrite1h]
         let delta = t - (before ?? TokenTally())
         guard delta != TokenTally() else { return }
         let key = statsDayKey(ts)
         var d = days[key] ?? DayStats(day: key)
         d.tokens.input += delta.input; d.tokens.cacheWrite += delta.cacheWrite
         d.tokens.cacheRead += delta.cacheRead; d.tokens.output += delta.output
-        d.cost += Pricing.cost(model: model, delta) ?? 0
+        d.cost += Pricing.cost(model: Pricing.priceKey(model: model, prompt: t.prompt), delta) ?? 0
         d.byProject[project(p.cwd), default: 0] += delta.total
         d.byModel[shortModel(model), default: 0] += delta.total
         if before == nil {

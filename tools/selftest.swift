@@ -177,7 +177,25 @@ struct SelfTest {
         expect(Pricing.cost(model: "claude-opus-5-5", TokenTally(input: mio, cacheWrite: 0, cacheRead: 0, output: 0)) == 4, "Opus 5.5 Eingabe 4 $/Mio.")
         expect(Pricing.cost(model: "claude-opus-5-5", TokenTally(input: 0, cacheWrite: 0, cacheRead: 0, output: mio)) == 20, "Opus 5.5 Ausgabe 20 $/Mio.")
         expect(Pricing.cost(model: "claude-opus-5-5", TokenTally(input: 0, cacheWrite: mio, cacheRead: 0, output: 0)) == 5, "Cache schreiben 125 %")
-        expect(Pricing.cost(model: "claude-opus-5-5", TokenTally(input: 0, cacheWrite: 0, cacheRead: mio, output: 0)).map { abs($0 - 0.4) < 1e-9 } == true, "Cache lesen 10 %")
+        expect(Pricing.cost(model: "claude-opus-5-5", TokenTally(input: 0, cacheWrite: 0, cacheRead: mio, output: 0)).map { abs($0 - 0.2) < 1e-9 } == true, "Opus 5.5: Cache lesen 5 %")
+        func price(_ m: String, _ t: TokenTally) -> Double { ((Pricing.cost(model: m, t) ?? -1) * 1e6).rounded() / 1e6 }
+        // Input, output and cache read per million tokens as on the pricing page (December 2026)
+        for (m, i, o, r) in [("claude-opus-5-6", 4.0, 20.0, 0.2), ("claude-opus-5", 5, 25, 0.5), ("claude-opus-4-8", 5, 25, 0.5),
+                             ("claude-sonnet-5-6", 2, 10, 0.1), ("claude-sonnet-5-5", 2, 10, 0.1), ("claude-sonnet-5", 2, 10, 0.2),
+                             ("claude-fable-5-2", 8, 40, 0.2), ("claude-fable-5-1", 10, 50, 0.25), ("claude-fable-5", 10, 50, 1),
+                             ("claude-haiku-5-5", 0.1, 0.5, 0.01), ("claude-haiku-4-5-20251001", 1, 5, 0.1)] {
+            expect(price(m, TokenTally(input: mio)) == i && price(m, TokenTally(output: mio)) == o && price(m, TokenTally(cacheRead: mio)) == r,
+                   "Preise \(m)")
+        }
+        let logged = TokenTally(usage: ["input_tokens": 1, "output_tokens": 2, "cache_read_input_tokens": 3, "cache_creation_input_tokens": mio,
+                                        "cache_creation": ["ephemeral_1h_input_tokens": mio, "ephemeral_5m_input_tokens": 0]])
+        expect(logged.total == mio + 6 && logged.cacheWrite1h == mio, "1-Stunden-Cache aus dem Protokoll, nicht doppelt gezählt")
+        expect(price("claude-opus-5-6", TokenTally(cacheWrite: mio, cacheWrite1h: mio)) == 8, "1-Stunden-Cache schreiben 200 %")
+        expect(Pricing.priceKey(model: "claude-opus-5-6", prompt: 900_000) == "claude-opus-5-6", "ein Preis für jede Länge")
+        let long = Pricing.priceKey(model: "claude-haiku-5-5", prompt: 100_001)
+        expect(price(long, TokenTally(input: mio)) == 0.5 && Pricing.priceKey(model: "claude-haiku-5-5", prompt: 100_000) == "claude-haiku-5-5",
+               "Haiku 5.5: über 100.000 Tokens teurer")
+        expect(price(Pricing.priceKey(model: "claude-haiku-5-5-20261007", prompt: 200_000), TokenTally(output: mio)) == 2.5, "auch mit Datum im Namen")
         expect(Pricing.cost(model: "claude-sonnet-4-5-20250929", TokenTally(input: mio, cacheWrite: 0, cacheRead: 0, output: 0)) == 3, "Sonnet 4.5 Eingabe 3 $/Mio.")
         expect(Pricing.cost(model: "claude-fable-5-1", TokenTally(input: mio, cacheWrite: 0, cacheRead: 0, output: 0)) == 10, "Fable Eingabe 10 $/Mio.")
         expect(Pricing.cost(model: "gpt-5", TokenTally(input: mio, cacheWrite: 0, cacheRead: 0, output: 0)) == nil, "unbekanntes Modell → keine Kosten")

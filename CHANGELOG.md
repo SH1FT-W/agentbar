@@ -2,6 +2,11 @@
 
 Release notes for each version are on the [GitHub releases page](https://github.com/SH1FT-W/agentbar/releases). Changes not released yet are listed under *Unreleased*.
 
+## Unreleased
+
+### Fixed
+- Cost: the API value of tokens uses the current list prices. Cache reads were counted at 10 % of the input price for every model, but cost 5 % on Opus and Sonnet 5.5 and 5.6 and 2.5 % on Fable 5.1 and 5.2; writes to the 1-hour cache were counted at 125 % instead of 200 %; Opus 5.6, Fable 5.2 and Haiku 5.5 had the price of an older model. Days that are already in the statistics keep their value.
+
 ## 26.12.5
 
 ### Fixed

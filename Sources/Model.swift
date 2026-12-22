@@ -62,41 +62,75 @@ enum SessionSource: String {
 
 struct TokenTally: Equatable {
     var input = 0, cacheWrite = 0, cacheRead = 0, output = 0
+    /// Part of `cacheWrite` that went to the 1-hour cache (costs more than the 5-minute one)
+    var cacheWrite1h = 0
     var total: Int { input + cacheWrite + cacheRead + output }
+
+    init(input: Int = 0, cacheWrite: Int = 0, cacheRead: Int = 0, output: Int = 0, cacheWrite1h: Int = 0) {
+        self.input = input; self.cacheWrite = cacheWrite; self.cacheRead = cacheRead; self.output = output
+        self.cacheWrite1h = cacheWrite1h
+    }
+
+    /// From the `usage` object of a session log line.
+    init(usage u: [String: Any]) {
+        self.init(input: u["input_tokens"] as? Int ?? 0, cacheWrite: u["cache_creation_input_tokens"] as? Int ?? 0,
+                  cacheRead: u["cache_read_input_tokens"] as? Int ?? 0, output: u["output_tokens"] as? Int ?? 0,
+                  cacheWrite1h: (u["cache_creation"] as? [String: Any])?["ephemeral_1h_input_tokens"] as? Int ?? 0)
+    }
+
+    /// Tokens sent with one request (input plus everything read from or written to the cache).
+    var prompt: Int { input + cacheWrite + cacheRead }
+
     static func - (a: TokenTally, b: TokenTally) -> TokenTally {
         TokenTally(input: a.input - b.input, cacheWrite: a.cacheWrite - b.cacheWrite,
-                   cacheRead: a.cacheRead - b.cacheRead, output: a.output - b.output)
+                   cacheRead: a.cacheRead - b.cacheRead, output: a.output - b.output, cacheWrite1h: a.cacheWrite1h - b.cacheWrite1h)
     }
     static func + (a: TokenTally, b: TokenTally) -> TokenTally {
         TokenTally(input: a.input + b.input, cacheWrite: a.cacheWrite + b.cacheWrite,
-                   cacheRead: a.cacheRead + b.cacheRead, output: a.output + b.output)
+                   cacheRead: a.cacheRead + b.cacheRead, output: a.output + b.output, cacheWrite1h: a.cacheWrite1h + b.cacheWrite1h)
     }
 }
 
-/// API-Listenpreise (USD je 1 Mio. Tokens). Nur bekannte Modelle – unbekannte zeigen keine Kosten statt geratener Zahlen.
-/// Anders als das Original: Cache-Lesen kostet 10 %, Cache-Schreiben 125 % – sonst sind die Werte um ein Vielfaches zu hoch.
+/// API list prices (USD per million tokens, platform.claude.com/docs/en/about-claude/pricing, December 2026).
+/// Known models only; unknown ones show no cost instead of a guess. Cache writes cost 125 % of the input price
+/// (200 % in the 1-hour cache, which Claude Code uses a lot), cache reads 10 %, 5 % or 2.5 % depending on the model.
+/// Cache reads are by far the largest share of the tokens, so their rate decides the total.
 enum Pricing {
-    private static let table: [(match: String, input: Double, output: Double)] = [
-        ("fable", 10, 50), ("mythos", 10, 50),
-        ("opus-5-5", 4, 20), ("opus-5", 5, 25),
-        ("opus-4-0", 15, 75), ("opus-4-1", 15, 75), ("claude-opus-4-2", 15, 75),
-        ("opus-4", 5, 25),              // Opus 4.5 und neuer
-        ("sonnet-5", 2, 10),            // Sonnet 5 und 5.5
-        ("sonnet", 3, 15),
-        ("haiku-4", 1, 5), ("haiku", 0.8, 4),
+    /// First match wins: exact versions before their family.
+    private static let table: [(match: String, input: Double, output: Double, cacheRead: Double)] = [
+        ("fable-5-2", 8, 40, 0.025), ("mythos-5-2", 8, 40, 0.025),
+        ("fable-5-1", 10, 50, 0.025), ("mythos-5-1", 10, 50, 0.025),
+        ("fable", 10, 50, 0.1), ("mythos", 10, 50, 0.1),
+        ("opus-5-6", 4, 20, 0.05), ("opus-5-5", 4, 20, 0.05), ("opus-5", 5, 25, 0.1),
+        ("opus-4-0", 15, 75, 0.1), ("opus-4-1", 15, 75, 0.1), ("claude-opus-4-2", 15, 75, 0.1),
+        ("opus-4", 5, 25, 0.1),              // Opus 4.5 and newer
+        ("sonnet-5-6", 2, 10, 0.05), ("sonnet-5-5", 2, 10, 0.05), ("sonnet-5", 2, 10, 0.1),
+        ("sonnet", 3, 15, 0.1),
+        ("haiku-5-5" + longPrompt, 0.5, 2.5, 0.1), ("haiku-5-5", 0.1, 0.5, 0.1),
+        ("haiku-4", 1, 5, 0.1), ("haiku", 0.8, 4, 0.1),
     ]
+    private static let longPrompt = "-long"
+
+    /// Key under which a request's tokens are summed up for its price. Haiku 5.5 charges five times as much for
+    /// requests with a prompt over 100,000 tokens, so those are kept apart; every other model has one price.
+    static func priceKey(model: String, prompt: Int) -> String {
+        prompt > 100_000 && model.lowercased().contains("haiku-5-5") ? model + longPrompt : model
+    }
 
     static func cost(model: String, _ t: TokenTally) -> Double? {
-        let m = model.lowercased()
+        // A date suffix would separate version and marker ("haiku-5-5-20261007-long")
+        var m = model.lowercased()
+        if m.hasSuffix(longPrompt) { m = m.contains("haiku-5-5") ? "haiku-5-5" + longPrompt : String(m.dropLast(longPrompt.count)) }
         guard let p = table.first(where: { m.contains($0.match) }) else { return nil }
         let i = p.input / 1_000_000, o = p.output / 1_000_000
-        return Double(t.input) * i + Double(t.cacheWrite) * i * 1.25 + Double(t.cacheRead) * i * 0.1 + Double(t.output) * o
+        return Double(t.input) * i + Double(t.cacheWrite - t.cacheWrite1h) * i * 1.25 + Double(t.cacheWrite1h) * i * 2
+            + Double(t.cacheRead) * i * p.cacheRead + Double(t.output) * o
     }
 }
 
 func shortModel(_ model: String) -> String {
     let m = model.lowercased()
-    for name in ["fable", "opus", "sonnet", "haiku"] where m.contains(name) {
+    for name in ["fable", "mythos", "opus", "sonnet", "haiku"] where m.contains(name) {
         // "claude-opus-5-5" → "Opus 5.5"
         let parts = m.components(separatedBy: "-").filter { Int($0) != nil && $0.count <= 2 }
         let version = parts.prefix(2).joined(separator: ".")

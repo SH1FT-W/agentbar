@@ -73,6 +73,7 @@ private struct Envelope: Codable {
         var tokens: [String: [Int]]
         var helpers: [Helper]
         var q: String?            // Fragetext (ab 2.0; ältere Versionen ignorieren/fehlen → nil)
+        var cw1h: [String: Int]?  // 1-hour cache writes per model (missing from older versions → nil)
         var rc: Bool?             // Remote Control verbunden (fehlt bei älteren Versionen → nil)
     }
     struct Helper: Codable {
@@ -92,7 +93,7 @@ private extension AgentSession {
                      tokens: tokens.mapValues { [$0.input, $0.cacheWrite, $0.cacheRead, $0.output] },
                      helpers: subagents.prefix(12).map { .init(id: $0.id, type: $0.type, description: $0.description, activity: $0.activity,
                                                                working: $0.working, last: $0.lastActivity.timeIntervalSince1970) },
-                     q: question.map { String($0.prefix(200)) }, rc: remoteControl ? true : nil)
+                     q: question.map { String($0.prefix(200)) }, cw1h: tokens.mapValues(\.cacheWrite1h).filter { $0.value > 0 }, rc: remoteControl ? true : nil)
     }
 
     init?(_ w: Envelope.Wire, device: String, laptop: Bool) {
@@ -101,7 +102,9 @@ private extension AgentSession {
         self.init(id: w.id, source: SessionSource(rawValue: w.source) ?? .cli, cwd: cwd, title: w.title, model: w.model,
                   permissionMode: w.mode, status: status, activity: w.activity, tool: w.tool, lastText: w.lastText,
                   lastActivity: Date(timeIntervalSince1970: w.last),
-                  tokens: w.tokens.compactMapValues { $0.count == 4 ? TokenTally(input: $0[0], cacheWrite: $0[1], cacheRead: $0[2], output: $0[3]) : nil },
+                  tokens: Dictionary(uniqueKeysWithValues: w.tokens.compactMap { m, t in
+                      t.count == 4 ? (m, TokenTally(input: t[0], cacheWrite: t[1], cacheRead: t[2], output: t[3], cacheWrite1h: w.cw1h?[m] ?? 0)) : nil
+                  }),
                   subagents: w.helpers.map { SubAgent(id: $0.id, type: $0.type, description: $0.description, working: $0.working,
                                                       activity: $0.activity, lastActivity: Date(timeIntervalSince1970: $0.last)) },
                   hostBundle: nil, tty: nil, usesHooks: false, contextUsed: w.ctx, contextWindow: w.window,
