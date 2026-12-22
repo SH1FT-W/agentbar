@@ -10,6 +10,10 @@ fi
 swiftc -typecheck -swift-version 5 -parse-as-library -sdk "$SDK" -target arm64-apple-macos14 Sources/*.swift tools/AppConfig.swift
 swiftc -typecheck -swift-version 5 -parse-as-library -D SNAPSHOT -sdk "$SDK" -target arm64-apple-macos14 Sources/*.swift tools/AppConfig.swift
 swiftc -typecheck -sdk "$SDK" -target arm64-apple-macos14 tools/release-key.swift
+# Self tests of the parts that need no app (release notes, versions, checksum, release JSON)
+mkdir -p build
+swiftc -swift-version 5 -parse-as-library -sdk "$SDK" -target arm64-apple-macos14 Sources/*.swift tools/AppConfig.swift tools/shared-selftest.swift -o build/shared-selftest
+build/shared-selftest
 bash -n tools/next-version
 zsh -n tools/build-common.sh tools/fetch-icon.sh
 echo "OK"
