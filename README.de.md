@@ -32,7 +32,7 @@ AgentBar liest nur, was Claude Code auf deinem Mac schreibt. Es beantwortet kein
 | Echtes Wetter hinter der Glasfront | einen Ort |
 | Sitzungen deiner anderen Macs | denselben Kopplungscode auf jedem Mac |
 
-**Neu in 26.12:** das Büro wächst nicht mehr über Tage um Hunderte MB, während ein Agent wartet, braucht weniger CPU, solange es sichtbar ist, bleibt beim ersten Öffnen nach dem Start nicht mehr schwarz, VoiceOver nennt jetzt die Ruhezeit-Felder und einen fast vollen Kontext, Ruhezeiten beginnen und enden auf jede Minute (22:30 bis 6:45), und die Einstellungen zeigen jetzt, wenn das Einrichten der Hooks scheitert. Jede Änderung steht in den [Releases](https://github.com/SH1FT-W/agentbar/releases).
+**Neu in 26.12:** das Büro wächst nicht mehr über Tage um Hunderte MB, während ein Agent wartet, braucht weniger CPU, solange es sichtbar ist, bleibt beim ersten Öffnen nach dem Start nicht mehr schwarz, VoiceOver nennt jetzt die Ruhezeit-Felder und einen fast vollen Kontext, Ruhezeiten beginnen und enden auf jede Minute (22:30 bis 6:45), die Einstellungen zeigen jetzt, wenn das Einrichten der Hooks scheitert, und der API-Wert der Tokens folgt den aktuellen Listenpreisen. Jede Änderung steht in den [Releases](https://github.com/SH1FT-W/agentbar/releases).
 
 <a id="loslegen"></a><a id="installieren"></a><a id="einrichten"></a>
 ## Loslegen

@@ -32,7 +32,7 @@ AgentBar only reads what Claude Code writes on your Mac. It cannot answer prompt
 | Real weather behind the office window | a location |
 | Sessions from your other Macs | the same pairing code on every Mac |
 
-**New in 26.12:** the Office no longer grows by hundreds of MB over days while an agent is waiting, uses less CPU while it is visible, no longer stays black on the first open after launch, VoiceOver now names the quiet hours fields and an almost full context, quiet hours can start and end at any minute (22:30 to 6:45), and Settings now show when setting up the hooks fails. Every change is in the [releases](https://github.com/SH1FT-W/agentbar/releases).
+**New in 26.12:** the Office no longer grows by hundreds of MB over days while an agent is waiting, uses less CPU while it is visible, no longer stays black on the first open after launch, VoiceOver now names the quiet hours fields and an almost full context, quiet hours can start and end at any minute (22:30 to 6:45), Settings now show when setting up the hooks fails, and the API value of tokens follows the current list prices. Every change is in the [releases](https://github.com/SH1FT-W/agentbar/releases).
 
 <a id="get-started"></a><a id="install"></a><a id="set-up"></a>
 ## Get started
