@@ -36,6 +36,6 @@ Release-Ablauf, Labels, Fehler beheben): `~/.claude/CLAUDE.md`, hier nur das Rep
   Versionsnummer, Datenschutz-Scan.
 
 ## Pflege
-- Monatliche Fix-Runde mit dem HA-Beta-Check: Worktree `agentbar-fixrunde`, Zweig `fixrunde-YYYY-MM`. Ablauf:
+- Sichtungsrunde auf Zuruf, meist in der Optimierungsrunde (`repo-vorlagen/optimierung`). Ablauf:
   installierte Version + CPU/RAM prüfen, Build-Warnungen, Code/Sicherheit und Bedienung/Design sichten, Funde selbst
   nachprüfen, Fixes + `./build.sh test` + Snapshots, lokal committen, Release erst nach OK.
